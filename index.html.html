@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Історична рулетка</title>
+<style>
+:root{--bg:#0b1220;--panel:#141f33;--panel2:#1c2b45;--gold:#f5c451;--blue:#6db8ff;--green:#36c98b;--red:#f07171;--text:#f4f7fb;--muted:#aab8cc}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#1a3150,#0b1220 55%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+header{text-align:center;padding:22px 14px 12px}h1{margin:0;color:var(--gold);font-size:clamp(27px,5vw,42px)}header p{margin:7px 0;color:var(--muted)}
+.wrap{max-width:1150px;margin:auto;padding:12px;display:grid;grid-template-columns:1.2fr .8fr;gap:14px}
+.card{background:linear-gradient(145deg,var(--panel),#101a2b);border:1px solid #30425f;border-radius:18px;padding:17px;box-shadow:0 12px 35px #0005}
+h2{margin:0 0 12px;font-size:20px;color:var(--gold)}.rounds{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+button,select{font:inherit;border:0;border-radius:11px;padding:11px 13px;cursor:pointer}
+button{background:var(--panel2);color:var(--text);border:1px solid #3a5275;font-weight:650}
+button:hover{filter:brightness(1.17)}button:disabled{opacity:.4;cursor:not-allowed}
+.roundbtn{text-align:left;min-height:58px}.roundbtn.active{outline:2px solid var(--gold);background:#3b3420}
+.wheelbox{display:flex;justify-content:center;align-items:center;padding:12px}
+.wheel{width:min(260px,65vw);aspect-ratio:1;border-radius:50%;border:9px solid #e5b94c;background:conic-gradient(#243c5c 0 25%,#31577d 25% 50%,#243c5c 50% 75%,#31577d 75%);display:grid;place-items:center;box-shadow:0 0 0 5px #765b22,0 10px 30px #0008;position:relative}
+.wheel:after{content:"";position:absolute;top:-19px;border-left:13px solid transparent;border-right:13px solid transparent;border-top:23px solid var(--gold)}
+.wheel span{font-size:22px;font-weight:900;text-align:center;padding:18px;text-shadow:0 2px 4px #000}.wheel.spinning{animation:wheelSpin 2.4s cubic-bezier(.12,.72,.15,1) both}@keyframes wheelSpin{0%{transform:rotate(0)}25%{transform:rotate(540deg)}65%{transform:rotate(1260deg)}100%{transform:rotate(1800deg)}}@media(prefers-reduced-motion:reduce){.wheel.spinning{animation:none}}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.primary{background:var(--gold);color:#182235;border:0}.green{background:#145c45;border-color:#2d9d78}.yellow{background:#68521c;border-color:#b98f2d}.red{background:#652d36;border-color:#b84e5c}
+.question{font-size:clamp(18px,2.5vw,24px);line-height:1.4;margin:14px 0}.answer{display:none;background:#103c31;border:1px solid #2ca77d;border-radius:13px;padding:14px;margin:12px 0;font-size:18px;line-height:1.45}.answer.show{display:block}
+.timer{font-size:40px;font-weight:900;text-align:center;color:var(--gold);margin:8px}.timer.low{color:var(--red)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}select{background:#253a59;color:white;border:1px solid #496487;min-width:130px}
+.small{font-size:13px;color:var(--muted)}.scorelist{max-height:380px;overflow:auto}.scoreitem{display:flex;justify-content:space-between;padding:7px 9px;border-bottom:1px solid #2a3a52}
+.scoreitem:nth-child(odd){background:#ffffff08}.scoreitem strong{color:var(--gold)}
+.status{color:var(--muted);text-align:center;min-height:22px;margin:8px}
+@media(max-width:800px){.wrap{grid-template-columns:1fr}.rounds{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<header><h1>🎓 ІСТОРИЧНА РУЛЕТКА</h1><p>4 раунди · 40 бліц-питань · 60 секунд на відповідь</p></header>
+<div class="wrap">
+<main class="card">
+<h2>1. Оберіть тему гри</h2><p class="small">Усі 4 теми видно одразу. Натисніть потрібну тему, а потім запускайте рулетку.</p><div class="rounds" id="rounds"></div>
+<div class="wheelbox"><div class="wheel" id="wheel"><span id="wheelText">Оберіть<br>тему гри</span></div></div>
+<div class="actions"><button class="primary" id="spin" disabled>🎡 Крутити рулетку</button><button id="next" disabled>Наступне питання →</button></div>
+<div class="status" id="status">Спочатку оберіть одну з чотирьох тем.</div>
+<hr style="border-color:#30425f;margin:16px 0">
+<h2 id="qTitle">Питання з’явиться тут</h2><div class="question" id="question">Оберіть тему, щоб почати гру.</div>
+<div class="answer" id="answer"></div>
+<div class="actions"><button id="reveal" class="yellow" disabled>Показати правильну відповідь</button><button id="startTimer" disabled>▶ 60 секунд</button><button id="stopTimer" disabled>Зупинити таймер</button></div>
+<div class="timer" id="timer">60</div>
+<div class="row" style="justify-content:center;margin:10px 0"><label for="player">Учасник:</label><select id="player"></select></div>
+<div class="actions"><button class="green score" data-score="0.2" disabled>Правильно · +0,2 бала</button><button class="red score" data-score="0" disabled>Неправильно · 0 балів</button></div>
+<p class="small" style="text-align:center">Учасник обирається автоматично разом із питанням. Після відповіді відкрийте правильну відповідь і виставте оцінку — бали будуть додані цьому учаснику.</p>
+</main>
+<aside class="card">
+<h2>Таблиця результатів</h2><div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="small">36 учасників</span><button id="reset" class="red">Скинути бали</button></div>
+<div class="scorelist" id="scores"></div>
+</aside></div>
+<script>
+const rounds=[["Раунд 1. Зародження та правові основи ЗСУ (1990–1993 рр.)", [["Коли та в якому місті утворився Український військовий комітет, який вперше висунув концепцію створення ЗСУ на базі дислокованих в Україні військ?", "7 лютого 1990 року, у Львові."], ["Яка громадсько-політична організація виступила ініціатором проведення першого з’їзду офіцерів-українців 27 липня 1991 року, де було створено Спілку офіцерів України?", "Військова колегія Народного руху України."], ["Якою Постановою Верховної Ради України від 24 серпня 1991 року було підпорядковано всі військові формування на території України Верховній Раді та утворено Міністерство оборони?", "Постанова Верховної Ради України «Про військові формування на Україні» № 1431-XII від 24 серпня 1991 року."], ["Хто і коли був призначений першим Міністром оборони незалежної України?", "Генерал-майор авіації Костянтин Морозов, 5 вересня 1991 року."], ["Коли Верховна Рада України затвердила Концепцію оборони і будівництва Збройних сил України?", "11 жовтня 1991 року."], ["Які три види Збройних Сил передбачалися відповідно до Концепції оборони і будівництва ЗСУ від 11 жовтня 1991 року?", "Сухопутні війська, Військово-Повітряні Сили та Військово-Морські Сили (у Концепції також окремо визначалися Сили протиповітряної оборони)."], ["Які два фундаментальні закони України, що заклали правовий фундамент нашого війська, були ухвалені Верховною Радою 6 грудня 1991 року?", "Закони України «Про оборону України» та «Про Збройні Сили України»."], ["Хто першим склав текст Військової присяги на вірність народу України безпосередньо у залі засідань Верховної Ради?", "Міністр оборони України генерал-полковник Костянтин Морозов."], ["Коли був ухвалений Закон України «Про військовий обов’язок і військову службу»?", "25 березня 1992 року."], ["Для якої категорії громадян законом 1992 року було вперше запроваджено альтернативну (невійськову) службу?", "Для громадян, чиї релігійні переконання не допускають користування зброєю та служби у збройних силах."]]], ["Раунд 2. Ядерне роззброєння, поділ майна та Чорноморського флоту", [["Яке місце у світі за величиною ядерного потенціалу посідала Україна після розпаду СРСР?", "Третє місце у світі."], ["Виходячи з якого основоположного державного документа 1990 року Україна взяла на себе зобов’язання стати без’ядерною державою та вивезти ядерну зброю?", "Декларація про державний суверенітет України від 16 липня 1990 року."], ["Коли процес ядерного роззброєння України було остаточно завершено вивезенням останнього ядерного боєзаряду?", "До 1 червня 1996 року; останній боєзаряд було вивезено у травні 1996 року."], ["На скільки одиниць танків Україна мусила скоротити свої збройні сили за Договором про звичайні збройні сили в Європі?", "На 5 300 танків."], ["Яким Указом Президента України від 5 квітня 1992 року було розпочато формування органів управління Військово-Морських сил України?", "Указом Президента України від 5 квітня 1992 року про початок формування органів управління Військово-Морських Сил України."], ["Який сторожовий корабель 21 липня 1992 року підняв український прапор і здійснив 8-годинний прорив з Донузлава до Одеси?", "Сторожовий корабель СКР-112."], ["Коли підписано остаточну Угоду про поділ Чорноморського флоту та яка відсоткова частка кораблів дісталася Україні?", "28 травня 1997 року; Україні дісталося близько 18,3% кораблів."], ["Коли було ухвалено Закон про розформування Національної гвардії України першого формування та куди передали її майно?", "11 січня 2000 року; майно та особовий склад передали до внутрішніх військ МВС і Збройних Сил України."], ["Коли Указом Президента України у складі ЗСУ було утворене Командування Сухопутних військ України?", "23 травня 1996 року."], ["Постановою Верховної Ради від якого числа і року було затверджено першу редакцію Воєнної доктрини України?", "19 жовтня 1993 року."]]], ["Раунд 3. Реформування, військова освіта та миротворча діяльність ЗСУ", [["Якою була чисельність військових угруповань на території України на час проголошення незалежності у 1991 році?", "Близько 980 тисяч військовослужбовців."], ["До якого показника скоротилася чисельність Збройних Сил України у 2013 році перед початком російської агресії?", "168 201 особа загальної чисельності, з них 125 482 — військовослужбовці."], ["Упродовж яких років відбулося остаточне об'єднання ВПС та Військ ППО у новий вид Збройних Сил — Повітряні сили?", "Упродовж 2004–2005 років."], ["Яку нову назву у 2009 році отримав Львівський інститут Сухопутних військ після виведення зі складу Національного університету «Львівська політехніка»?", "Академія Сухопутних військ імені гетьмана Петра Сагайдачного."], ["Який вищий військовий навчальний заклад забезпечує підготовку фахівців оперативно-тактичного та оперативно-стратегічного рівнів?", "Національний університет оборони України (на той час — імені Івана Черняховського)."], ["У яку країну та коли було скеровано перший український миротворчий контингент — 240-й окремий спеціальний батальйон?", "До Боснії і Герцеговини, у липні 1992 року; передова група прибула 15 липня."], ["Яка миротворча місія за участю ЗСУ (2003–2008 рр.) стала наймасштабнішою за чисельністю залученого контингенту в історії незалежної України?", "Миротворча місія в Іраку у складі багатонаціональних сил."], ["У чому полягала особливість миротворчої місії ЗСУ в Грузії у жовтні 1993 року?", "Українська гуманітарна місія самостійно, без допомоги міжнародних організацій, евакуювала з гір Сванетії близько 7 600–8 000 біженців вертольотами."], ["Коли Україна офіційно приєдналася до програми військового співробітництва НАТО «Партнерство заради миру»?", "8 лютого 1994 року."], ["На якому саміті НАТО 3 квітня 2008 року у підсумковій декларації Україну було одностайно запевнено в майбутньому отриманні членства в Альянсі?", "На Бухарестському саміті НАТО."]]], ["Раунд 4. Відбиття російської агресії, АТО/ООС та повномасштабне вторгнення (2014–2022 рр.)", [["Яка дата визначена початковим моментом анексії АР Крим та початком збройної агресії РФ проти України?", "20 лютого 2014 року."], ["Яка чисельність військ ЗСУ була реально готовою до негайного виконання завдань на момент початку російської анексії Криму у лютому 2014 року?", "Близько 5 тисяч військовослужбовців по всій Україні; у Криму готових негайно виконати наказ було значно менше."], ["Коли в. о. Президента України Олександр Турчинов оголосив про початок широкомасштабної антитерористичної операції (АТО) із залученням ЗСУ?", "14 квітня 2014 року."], ["Яка комбінована операція за участі авіації та десанту 26 травня 2014 року стала першою масштабною успішною операцією сил АТО?", "Операція зі звільнення та встановлення контролю над Донецьким аеропортом."], ["Скільки днів тривала оборона Донецького аеропорту українськими «кіборгами»?", "242 дні."], ["Скільки днів захищали Луганський аеропорт українські воїни?", "146 днів."], ["У якому місяці та році у складі ЗСУ було створено окремий вид — Сили спеціальних операцій (ССО)?", "У липні 2016 року (формування ССО як окремого роду сил завершувалося протягом 2016 року)."], ["Яку назву має Стратегія воєнної безпеки України, затверджена Указом Президента України від 25 березня 2021 року?", "«Воєнна безпека — всеохоплююча оборона»."], ["Бійці якого підрозділу прийняли нерівний бій проти майже сотні ворожих гелікоптерів із десантом у перші години війни на аеродромі «Антонов» у Гостомелі 24 лютого 2022 року?", "Бійці 4-ї бригади оперативного призначення Національної гвардії України."], ["Який нестандартний гідротехнічний маневр у березні 2022 року створив природний водний бар’єр для важкої бронетехніки окупантів під Мощуном?", "Руйнування (підрив) греблі біля Козаровичів, унаслідок чого води Київського водосховища затопили заплаву річки Ірпінь."]]]];
+let selectedRound=-1, current=null, used=new Set(), timerId=null, seconds=60, selectedPlayer=1;
+const $=id=>document.getElementById(id);
+const roundRoot=$('rounds');
+rounds.forEach((r,i)=>{const b=document.createElement('button');b.className='roundbtn';b.textContent=r[0];b.onclick=()=>chooseRound(i);roundRoot.appendChild(b)});
+for(let i=1;i<=36;i++){let o=document.createElement('option');o.value=i;o.textContent='Учасник '+i;$('player').appendChild(o)}
+let scores=Array(36).fill(0);
+function drawScores(){ $('scores').innerHTML=scores.map((s,i)=>`<div class="scoreitem"><span>Учасник ${i+1}</span><strong>${s.toLocaleString('uk-UA')} б.</strong></div>`).join('')}
+drawScores();
+function chooseRound(i){selectedRound=i;document.querySelectorAll('.roundbtn').forEach((b,j)=>b.classList.toggle('active',j===i));$('spin').disabled=false;$('status').textContent=rounds[i][0];$('wheelText').innerHTML='Раунд '+(i+1)+'<br>готовий';$('question').textContent='Натисніть «Крутити рулетку», щоб обрати питання.';$('qTitle').textContent='Питання з’явиться тут';$('answer').classList.remove('show');$('answer').textContent='';current=null;$('reveal').disabled=true;$('startTimer').disabled=true;$('next').disabled=true;document.querySelectorAll('.score').forEach(b=>b.disabled=true)}
+function spin(){
+ if($('spin').disabled)return;
+ if(selectedRound<0)return;
+ let available=rounds[selectedRound][1].map((q,i)=>i).filter(i=>!used.has(selectedRound+'-'+i));
+ if(!available.length){$('status').textContent='Усі питання вже використані. Скиньте гру або результати, щоб почати знову.';return}
+ $('spin').disabled=true;
+ $('next').disabled=true;
+ $('reveal').disabled=true;
+ $('startTimer').disabled=true;
+ document.querySelectorAll('.score').forEach(b=>b.disabled=true);
+ $('answer').classList.remove('show');
+ $('question').textContent='Рулетка обертається...';
+ $('status').textContent='🎡 Обираємо випадкове питання...';
+ const wheel=$('wheel');
+ wheel.classList.remove('spinning');
+ void wheel.offsetWidth;
+ wheel.classList.add('spinning');
+ const idx=available[Math.floor(Math.random()*available.length)];
+ const roundIndex=selectedRound;
+ setTimeout(()=>{
+   wheel.classList.remove('spinning');
+   current={round:roundIndex,index:idx,q:rounds[roundIndex][1][idx]};
+   used.add(selectedRound+'-'+idx);
+   // Автоматично обираємо випадкового учасника для цього питання
+   selectedPlayer=Math.floor(Math.random()*36)+1;
+   $('player').value=String(selectedPlayer);
+   $('wheelText').textContent='№ '+(idx+1)+'\\nУчасник '+selectedPlayer;
+   $('qTitle').textContent='Раунд '+(roundIndex+1)+' · Питання '+(idx+1);
+   $('question').textContent=current.q[0];
+   $('answer').textContent='Правильна відповідь: '+current.q[1];
+   $('answer').classList.remove('show');
+   $('reveal').disabled=false;
+   $('startTimer').disabled=false;
+   $('next').disabled=false;
+   $('spin').disabled=false;
+   $('status').textContent='Питання з раунду '+(roundIndex+1)+' обрано! Відповідає учасник '+selectedPlayer+'. Час — 60 секунд.';
+   document.querySelectorAll('.score').forEach(b=>b.disabled=false);
+   stopTimer();
+   seconds=60;
+   showTimer();
+ },2400);
+}
+function reveal(){if(current)$('answer').classList.add('show')}
+function showTimer(){$('timer').textContent=seconds;$('timer').classList.toggle('low',seconds<=5)}
+function startTimer(){stopTimer();seconds=60;showTimer();$('startTimer').disabled=true;timerId=setInterval(()=>{seconds--;showTimer();if(seconds<=0){stopTimer();$('status').textContent='Час вичерпано! Перевірте відповідь і виставте бал.';$('answer').classList.add('show')}},1000)}
+function stopTimer(){if(timerId){clearInterval(timerId);timerId=null}$('startTimer').disabled=!current}
+function nextQuestion(){spin()}
+$('spin').onclick=spin;$('reveal').onclick=reveal;$('startTimer').onclick=startTimer;$('stopTimer').onclick=stopTimer;$('next').onclick=nextQuestion;
+document.querySelectorAll('.score').forEach(b=>b.onclick=()=>{let n=Number($('player').value)-1;scores[n]+=Number(b.dataset.score);drawScores();$('status').textContent=`Учаснику ${n+1} нараховано ${String(b.dataset.score).replace('.',',')} бала(ів).`});
+$('reset').onclick=()=>{if(confirm('Скинути всі результати?')){scores=Array(36).fill(0);drawScores()}};
+</script></body></html>
